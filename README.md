@@ -23,4 +23,4 @@ The application will run locally first. Each stage will document what problem a 
 
 ## Status
 
-Planning.
+Local API, tests, Docker, Docker Compose, and CI are ready. Next: budget features and a database.
