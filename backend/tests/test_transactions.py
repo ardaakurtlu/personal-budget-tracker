@@ -1,19 +1,4 @@
-import pytest
-from fastapi.testclient import TestClient
-
-from app.main import app, transactions
-
-client = TestClient(app)
-
-
-@pytest.fixture(autouse=True)
-def clear_transactions():
-    transactions.clear()
-    yield
-    transactions.clear()
-
-
-def test_create_transaction():
+def test_create_transaction(client):
     response = client.post(
         "/transactions",
         json={"type": "income", "amount": 1000, "category": "salary"},
@@ -22,7 +7,7 @@ def test_create_transaction():
     assert response.json()["id"] == 1
 
 
-def test_list_transactions():
+def test_list_transactions(client):
     client.post(
         "/transactions",
         json={"type": "expense", "amount": 50, "category": "food"},
@@ -32,7 +17,7 @@ def test_list_transactions():
     assert len(response.json()) == 1
 
 
-def test_rejects_non_positive_amount():
+def test_rejects_non_positive_amount(client):
     response = client.post(
         "/transactions",
         json={"type": "expense", "amount": -5, "category": "food"},
@@ -40,7 +25,7 @@ def test_rejects_non_positive_amount():
     assert response.status_code == 422
 
 
-def test_summary():
+def test_summary(client):
     client.post("/transactions", json={"type": "income", "amount": 1000, "category": "salary"})
     client.post("/transactions", json={"type": "expense", "amount": 250, "category": "rent"})
     response = client.get("/summary")

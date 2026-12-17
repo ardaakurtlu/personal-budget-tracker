@@ -1,9 +1,22 @@
+from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from fastapi import Depends, FastAPI
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-app = FastAPI(title="Personal Budget Tracker API")
+from app.database import Base, engine, get_db
+from app.models import TransactionDB
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="Personal Budget Tracker API", lifespan=lifespan)
 
 
 class TransactionCreate(BaseModel):
@@ -14,10 +27,8 @@ class TransactionCreate(BaseModel):
 
 
 class Transaction(TransactionCreate):
+    model_config = ConfigDict(from_attributes=True)
     id: int
-
-
-transactions: list[Transaction] = []
 
 
 @app.get("/health")
@@ -26,19 +37,27 @@ def health_check() -> dict[str, str]:
 
 
 @app.post("/transactions", response_model=Transaction, status_code=201)
-def create_transaction(data: TransactionCreate) -> Transaction:
-    transaction = Transaction(id=len(transactions) + 1, **data.model_dump())
-    transactions.append(transaction)
+def create_transaction(data: TransactionCreate, db: Session = Depends(get_db)):
+    transaction = TransactionDB(**data.model_dump())
+    db.add(transaction)
+    db.commit()
+    db.refresh(transaction)
     return transaction
 
 
 @app.get("/transactions", response_model=list[Transaction])
-def list_transactions() -> list[Transaction]:
-    return transactions
+def list_transactions(db: Session = Depends(get_db)):
+    return db.scalars(select(TransactionDB).order_by(TransactionDB.id)).all()
 
 
 @app.get("/summary")
-def get_summary() -> dict[str, float]:
-    income = sum(t.amount for t in transactions if t.type == "income")
-    expense = sum(t.amount for t in transactions if t.type == "expense")
+def get_summary(db: Session = Depends(get_db)) -> dict[str, float]:
+    def total(kind: str) -> float:
+        query = select(func.coalesce(func.sum(TransactionDB.amount), 0)).where(
+            TransactionDB.type == kind
+        )
+        return float(db.scalar(query))
+
+    income = total("income")
+    expense = total("expense")
     return {"income": income, "expense": expense, "balance": income - expense}
