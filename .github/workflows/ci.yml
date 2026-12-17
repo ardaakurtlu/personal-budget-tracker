@@ -44,8 +44,43 @@ jobs:
       - run: docker build -t butce-takip-api ./backend
       - run: docker build -t butce-takip-frontend ./frontend
 
+  security-scan:
+    needs: [docker-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [api, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build local image for scan
+        run: |
+          if [ "${{ matrix.component }}" = "api" ]; then
+            docker build -t localhost/butce-takip-${{ matrix.component }}:${{ github.sha }} ./backend
+          else
+            docker build -t localhost/butce-takip-${{ matrix.component }}:${{ github.sha }} ./frontend
+          fi
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: localhost/butce-takip-${{ matrix.component }}:${{ github.sha }}
+          scan-type: image
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
   publish:
-    needs: [test, frontend, docker-build]
+    needs: [test, frontend, docker-build, security-scan]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
