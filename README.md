@@ -22,8 +22,7 @@ A personal income and expense tracking web application built as a hands-on proje
 The application will run locally first. Each stage will document what problem a tool solves, how to verify it, and how to investigate failures.
 
 ## Status
-
-Transaction API with PostgreSQL storage, tests, Docker Compose, and CI are ready. Next: publish the Docker image from CI.
+Transaction API with PostgreSQL storage, tests, Docker Compose, CI, and GHCR image publishing are ready. Next: deployment and observability.
 
 
 ## Running locally
