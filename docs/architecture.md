@@ -15,10 +15,10 @@ A personal web application for recording income and expenses, reviewing transact
 
 ```mermaid
 flowchart LR
-    Browser[Web browser] --> Frontend[React and TypeScript]
-    Frontend -->|HTTP API| API[FastAPI]
-    API --> Database[(PostgreSQL)]
-    ```
+    Browser --> Frontend
+    Frontend --> API
+    API --> PostgreSQL
+```
 
 ## Local development
 
