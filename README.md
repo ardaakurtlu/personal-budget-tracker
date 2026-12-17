@@ -23,7 +23,7 @@ The application will run locally first. Each stage will document what problem a 
 
 ## Status
 
-Local API, tests, Docker, Docker Compose, and CI are ready. Next: budget features and a database.
+Transaction API with PostgreSQL storage, tests, Docker Compose, and CI are ready. Next: publish the Docker image from CI.
 
 
 ## Running locally
