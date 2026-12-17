@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 
-# Güvenlik güncellemeleri: passwd (CVE-2026-150246) ve openssl (CVE-2026-124709)
-RUN apt-get update && apt-get install -y --only-upgrade passwd openssl && rm -rf /var/lib/apt/lists/*
+# Güvenlik güncellemeleri: passwd, openssl ve libzstd1
+RUN apt-get update && apt-get install -y --only-upgrade passwd openssl libzstd1 && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /code
 
