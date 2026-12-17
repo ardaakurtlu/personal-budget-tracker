@@ -22,7 +22,8 @@ A personal income and expense tracking web application built as a hands-on proje
 The application will run locally first. Each stage will document what problem a tool solves, how to verify it, and how to investigate failures.
 
 ## Status
-Transaction API with PostgreSQL storage, tests, Docker Compose, CI, and GHCR image publishing are ready. Next: deployment and observability.
+
+Transaction API with PostgreSQL storage, tests, Docker Compose, CI, GHCR image publishing, and React frontend are ready. Next: frontend CI integration, deployment, and observability.
 
 
 ## Running locally
@@ -30,8 +31,11 @@ Transaction API with PostgreSQL storage, tests, Docker Compose, CI, and GHCR ima
 ```powershell
 Copy-Item .env.example .env
 docker compose up --build
-```
+ 
+ Frontend: http://localhost:3000
 
-The API is available at http://localhost:8000/docs.
+API docs: http://localhost:8000/docs
 
 Edit `.env` to set your own database password before the first run.
+
+
