@@ -24,3 +24,15 @@ The application will run locally first. Each stage will document what problem a 
 ## Status
 
 Local API, tests, Docker, Docker Compose, and CI are ready. Next: budget features and a database.
+
+
+## Running locally
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+The API is available at http://localhost:8000/docs.
+
+Edit `.env` to set your own database password before the first run.
