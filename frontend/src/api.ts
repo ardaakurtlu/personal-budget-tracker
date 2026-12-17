@@ -1,6 +1,6 @@
 import type { Summary, Transaction, TransactionCreate } from "./types";
 
-const API_URL = "http://localhost:8000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
