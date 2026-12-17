@@ -21,14 +21,31 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pytest
 
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
   docker-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t butce-takip-api ./backend
+      - run: docker build -t butce-takip-frontend ./frontend
 
   publish:
-    needs: [test, docker-build]
+    needs: [test, frontend, docker-build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -48,3 +65,10 @@ jobs:
           tags: |
             ghcr.io/ardaakurtlu/butce-takip-api:latest
             ghcr.io/ardaakurtlu/butce-takip-api:${{ github.sha }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            ghcr.io/ardaakurtlu/butce-takip-frontend:latest
+            ghcr.io/ardaakurtlu/butce-takip-frontend:${{ github.sha }}
