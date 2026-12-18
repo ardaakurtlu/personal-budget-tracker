@@ -51,6 +51,7 @@ jobs:
       contents: read
       packages: read
       security-events: write
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -63,13 +64,26 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build local image for scan
+        id: build
         run: |
           if [ "${{ matrix.component }}" = "api" ]; then
             docker build -t localhost/butce-takip-${{ matrix.component }}:${{ github.sha }} ./backend
           else
             docker build -t localhost/butce-takip-${{ matrix.component }}:${{ github.sha }} ./frontend
           fi
-      - name: Trivy image scan
+      - name: Trivy image scan (SARIF report)
+        id: trivy-sarif
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: localhost/butce-takip-${{ matrix.component }}:${{ github.sha }}
+          scan-type: image
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '0'
+          format: sarif
+          output: trivy-${{ matrix.component }}.sarif
+      - name: Trivy image scan (table report & gate)
+        id: trivy-table
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           image-ref: localhost/butce-takip-${{ matrix.component }}:${{ github.sha }}
@@ -78,6 +92,61 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
           format: table
+          output: trivy-${{ matrix.component }}.txt
+      - name: Upload Trivy SARIF to GitHub Security
+        if: ${{ !cancelled() && steps.trivy-sarif.outcome == 'success' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-${{ matrix.component }}.sarif
+          category: trivy-${{ matrix.component }}
+      - name: Upload Trivy report artifacts
+        if: ${{ !cancelled() && steps.trivy-sarif.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-report-${{ matrix.component }}
+          path: |
+            trivy-${{ matrix.component }}.sarif
+            trivy-${{ matrix.component }}.txt
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Write Trivy job summary
+        if: ${{ !cancelled() && steps.trivy-sarif.outcome == 'success' }}
+        env:
+          COMPONENT: ${{ matrix.component }}
+          SCAN_OUTCOME: ${{ steps.trivy-table.outcome }}
+        run: |
+          SARIF_FILE="trivy-${COMPONENT}.sarif"
+          TABLE_FILE="trivy-${COMPONENT}.txt"
+
+          if [ -f "$TABLE_FILE" ]; then
+            cat "$TABLE_FILE"
+          fi
+
+          FINDINGS_COUNT=$(python3 -c 'import json, sys; data = json.load(open(sys.argv[1], encoding="utf-8")); print(sum(len(r.get("results") or []) for r in (data.get("runs") or [])))' "$SARIF_FILE")
+
+          {
+            echo "## Trivy Security Scan: \`${COMPONENT}\`"
+            echo ""
+            if [ "$SCAN_OUTCOME" = "success" ]; then
+              echo "- **Status:** Passed (no fixable CRITICAL/HIGH vulnerabilities)"
+            else
+              echo "- **Status:** Failed (fixable CRITICAL/HIGH vulnerabilities detected)"
+            fi
+            echo "- **Image:** \`localhost/butce-takip-${COMPONENT}:${GITHUB_SHA}\`"
+            echo "- **Findings (CRITICAL/HIGH, fixable):** ${FINDINGS_COUNT}"
+            echo "- **Artifacts:** \`trivy-report-${COMPONENT}\` (\`.sarif\` + \`.txt\`, retained 30 days)"
+            echo "- **GitHub Security category:** \`trivy-${COMPONENT}\`"
+            echo ""
+            if [ -f "$TABLE_FILE" ] && [ -s "$TABLE_FILE" ]; then
+              echo "<details>"
+              echo "<summary>View full Trivy table output</summary>"
+              echo ""
+              echo '````text'
+              cat "$TABLE_FILE"
+              echo '````'
+              echo "</details>"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     needs: [test, frontend, docker-build, security-scan]
