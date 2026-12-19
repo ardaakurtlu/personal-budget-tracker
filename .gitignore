@@ -1,10 +1,4 @@
-# Python virtual environments
-backend/.venv/
-
-# Python cache files
-__pycache__/
-*.py[cod]
-.pytest_cache/
-# Secrets and local data
-.env
-*.db
+# Local security scan reports and database dumps
+trivy-*.sarif
+trivy-*.txt
+*.sql
