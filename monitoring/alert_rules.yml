@@ -1,0 +1,20 @@
+groups:
+  - name: budget-api-alerts
+    rules:
+      - alert: BudgetApiDown
+        expr: up{job="budget-api"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Budget API is down"
+          description: "Prometheus cannot scrape budget-api (/metrics) for more than 15 seconds."
+
+      - alert: BudgetApiErrorsDetected
+        expr: sum(rate(http_requests_total{status=~"4..|5.."}[1m])) > 0
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP 4xx/5xx errors detected on Budget API"
+          description: "Budget API returned error responses in the last 1 minute."
