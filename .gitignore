@@ -2,3 +2,10 @@
 trivy-*.sarif
 trivy-*.txt
 *.sql
+
+# Local secrets
+.env
+
+# Python
+.venv/
+__pycache__/
