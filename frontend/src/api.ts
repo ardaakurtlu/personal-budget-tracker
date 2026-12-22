@@ -1,6 +1,14 @@
 import type { Summary, Transaction, TransactionCreate } from "./types";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+declare global {
+  interface Window {
+    __CONFIG__?: { apiUrl?: string };
+  }
+}
+
+// Set at container start (/config.js). The fallbacks are for the Vite dev server.
+const API_URL =
+  window.__CONFIG__?.apiUrl ?? import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
