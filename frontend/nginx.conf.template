@@ -1,0 +1,12 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Runtime settings for the browser, filled from environment variables.
+    location = /config.js {
+        default_type application/javascript;
+        add_header Cache-Control "no-store";
+        return 200 'window.__CONFIG__ = { apiUrl: "${API_URL}" };';
+    }
+}

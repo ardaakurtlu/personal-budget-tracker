@@ -19,6 +19,7 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
     restart: unless-stopped
     depends_on:
       db:
@@ -26,6 +27,8 @@ services:
 
   frontend:
     image: ghcr.io/ardaakurtlu/butce-takip-frontend:${IMAGE_TAG:-latest}
+    environment:
+      API_URL: ${API_URL:-http://localhost:8000}
     ports:
       - "3000:8080"
     restart: unless-stopped
