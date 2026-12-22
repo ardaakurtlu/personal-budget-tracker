@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import Base, engine, get_db
+from app.logging_config import configure_logging
 from app.models import TransactionDB
 
 
@@ -18,7 +19,7 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
     yield
 
-
+configure_logging()
 app = FastAPI(title="Personal Budget Tracker API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
