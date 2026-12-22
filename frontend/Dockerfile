@@ -14,7 +14,7 @@ RUN npm run build
 # Production stage
 FROM nginxinc/nginx-unprivileged:alpine
 USER root
-RUN apk update && apk upgrade --no-cache busybox
+RUN apk upgrade --no-cache
 USER 101
 COPY --from=build /app/dist /usr/share/nginx/html
 
