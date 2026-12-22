@@ -11,7 +11,7 @@ if DATABASE_URL.startswith("sqlite"):
 elif DATABASE_URL.startswith("postgresql"):
     # Fail fast when the database is unreachable or a query hangs.
     connect_args = {"connect_timeout": 3, "options": "-c statement_timeout=3000"}
-engine = create_engine(DATABASE_URL, connect_args=connect_args)
+engine = create_engine(DATABASE_URL, connect_args=connect_args, hide_parameters=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 
